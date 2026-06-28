@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Sales Analytics & Forecasting Engine</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar: Parameter Input Panel (Sesuai gaya screenshot teman Anda) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <span class="logo-text">Predictive<span>AI</span></span>
+            </div>
+
+            <div class="sidebar-intro">
+                <h3><i class="fa-solid fa-brain"></i> AI Sales Engine</h3>
+                <p>Atur spesifikasi transaksi di bawah ini untuk mendapatkan proyeksi Kuantitas Penjualan dan Nilai
+                    Transaksi secara otomatis menggunakan Machine Learning.</p>
+            </div>
+
+            <!-- Form Kontrol Parameter (Mirip spesifikasi teknis mobil/anak) -->
+            <div class="parameter-form">
+                <h4 class="form-section-title">Spesifikasi Parameter</h4>
+
+                <!-- Dropdown Negara -->
+                <div class="form-group-custom">
+                    <label for="filter-country"><i class="fa-solid fa-earth-americas"></i> Wilayah Negara</label>
+                    <select id="filter-country" class="form-control-custom">
+                        <option value="ALL">Semua Negara (Global)</option>
+                        <!-- Pilihan negara diisi dinamis oleh JS -->
+                    </select>
+                </div>
+
+                <!-- Dropdown Produk -->
+                <div class="form-group-custom">
+                    <label for="filter-product"><i class="fa-solid fa-box"></i> Pilih Katalog Produk</label>
+                    <select id="filter-product" class="form-control-custom">
+                        <option value="ALL">Semua Produk (Katalog)</option>
+                        <!-- Pilihan produk diisi dinamis oleh JS -->
+                    </select>
+                </div>
+
+                <!-- Slider Jumlah Hari/Transaksi Ke Depan -->
+                <div class="form-group-custom">
+                    <div class="slider-label-flex">
+                        <label for="forecast-slider"><i class="fa-solid fa-clock-rotate-left"></i> Waktu Ramalan</label>
+                        <span id="slider-value" class="badge-red">5 Transaksi</span>
+                    </div>
+                    <input type="range" id="forecast-slider" min="1" max="20" value="5" class="custom-slider-red">
+                    <div class="slider-ticks-custom">
+                        <span>1</span>
+                        <span>10</span>
+                        <span>20</span>
+                    </div>
+                </div>
+
+                <!-- Slider Simulasi Harga Satuan -->
+                <div class="form-group-custom">
+                    <div class="slider-label-flex">
+                        <label for="price-slider"><i class="fa-solid fa-tags"></i> Simulasi Harga ($)</label>
+                        <span id="price-slider-value" class="badge-red">Bawaan</span>
+                    </div>
+                    <input type="range" id="price-slider" min="1" max="50" value="15" class="custom-slider-red"
+                        disabled>
+                    <div class="slider-ticks-custom">
+                        <span>$1</span>
+                        <span>$25</span>
+                        <span>$50</span>
+                    </div>
+                    <small class="text-muted-xs">*Harga disinkronisasi otomatis dari database.</small>
+                </div>
+
+                <button id="btn-run-analysis" class="btn-run-analysis">
+                    <i class="fa-solid fa-fire animate-pulse-icon"></i> Jalankan Analisis AI
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="theme-toggle-container">
+                    <span class="theme-label"><i class="fa-solid fa-moon"></i> Dark Mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="theme-checkbox" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <div class="developer-info">
+                    <p class="dev-title">Tugas Akhir Machine Learning</p>
+                    <p class="dev-name">Nei Project</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1><i class="fa-solid fa-chart-pie text-red"></i> Enterprise Sales Analytics & Pricing Engine</h1>
+                    <p class="text-muted">Analisis data transaksi penjualan & peramalan cerdas berbasis Machine
+                        Learning.</p>
+                </div>
+                <div class="header-status">
+                    <span class="status-badge pulse-green">
+                        <span class="status-dot"></span>
+                        Python API Connected
+                    </span>
+                </div>
+            </header>
+
+            <!-- Overview Stats Grid (Sama seperti screenshot teman Anda) -->
+            <div class="stats-grid-row">
+                <div class="stat-box-flat">
+                    <span class="stat-box-label">Total Stok / Transaksi</span>
+                    <h2 id="stat-total-rows" class="stat-box-value">Loading...</h2>
+                </div>
+                <div class="stat-box-flat">
+                    <span class="stat-box-label">Rata-rata Harga</span>
+                    <h2 id="stat-avg-price" class="stat-box-value">Loading...</h2>
+                </div>
+                <div class="stat-box-flat">
+                    <span class="stat-box-label">Rata-rata Kuantitas</span>
+                    <h2 id="stat-avg-qty" class="stat-box-value">Loading...</h2>
+                </div>
+                <div class="stat-box-flat">
+                    <span class="stat-box-label">Total Estimasi Omset</span>
+                    <h2 id="stat-total-revenue" class="stat-box-value">Loading...</h2>
+                </div>
+            </div>
+
+            <!-- Horizontal Tab Navigation (Sama persis seperti screenshot teman Anda) -->
+            <div class="tab-navigation-bar">
+                <button class="tab-nav-item active" data-tab="ml-forecast">
+                    <i class="fa-solid fa-brain"></i> Mesin Prediksi (AI)
+                </button>
+                <button class="tab-nav-item" data-tab="kaggle-charts">
+                    <i class="fa-solid fa-chart-simple"></i> Visualisasi Data (EDA)
+                </button>
+                <button class="tab-nav-item" data-tab="table-data">
+                    <i class="fa-solid fa-database"></i> Data Relasional Database
+                </button>
+            </div>
+
+            <!-- Tab Content Area -->
+            <div class="content-body">
+
+                <!-- TAB 1: MESIN PREDIKSI (AI) -->
+                <section id="tab-ml-forecast" class="tab-content active">
+                    <div class="forecast-tab-layout">
+                        <!-- Big Green/Blue Prediction Box (Sama seperti screenshot teman Anda) -->
+                        <div class="prediction-result-box">
+                            <div class="result-icon-container">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                            <div class="result-text-content">
+                                <h3 id="prediction-title-text">Rekomendasi Rata-rata Kuantitas Penjualan: Loading...
+                                </h3>
+                                <p class="algorithm-info" id="prediction-subtitle-text">
+                                    Analisis Algoritma: Kuantitas ini direkomendasikan berdasarkan mesin <em>Linear
+                                        Regression</em> yang telah mempelajari pola tren transaksi di dalam database.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Spesifikasi yang Anda Kirimkan -->
+                        <div class="spec-summary-box">
+                            <h4>Spesifikasi Input Terpilih:</h4>
+                            <ul class="spec-list" id="spec-list-summary">
+                                <li><i class="fa-solid fa-chevron-right"></i> Negara: <strong>Global (Semua
+                                        Negara)</strong></li>
+                                <li><i class="fa-solid fa-chevron-right"></i> Katalog Produk: <strong>Semua
+                                        Katalog</strong></li>
+                                <li><i class="fa-solid fa-chevron-right"></i> Waktu Ramalan: <strong>5 Transaksi Ke
+                                        Depan</strong></li>
+                            </ul>
+                        </div>
+
+                        <!-- Grid untuk Grafik dan Tabel Prediksi -->
+                        <div class="forecast-visuals-grid">
+                            <!-- Chart Card -->
+                            <div class="card chart-card-container">
+                                <div class="card-header-flex">
+                                    <h3>Visualisasi Komparasi Data Historis vs Masa Depan</h3>
+                                    <div class="chart-legend-custom">
+                                        <span class="legend-item"><span class="legend-color bg-blue"></span> Histori
+                                            Asli</span>
+                                        <span class="legend-item"><span class="legend-color bg-red dashed"></span>
+                                            Prediksi AI</span>
+                                    </div>
+                                </div>
+                                <div class="chart-wrapper large-chart-height">
+                                    <canvas id="chart-ml-forecast"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Table Card -->
+                            <div class="card table-card-container">
+                                <h3>📋 Detail Angka Estimasi AI</h3>
+                                <div class="table-responsive-mini mt-4">
+                                    <table class="prediction-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Transaksi Masa Depan</th>
+                                                <th>Estimasi Kuantitas (Pcs)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="prediction-table-body">
+                                            <!-- Dynamic Rows -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="model-equation-badge-box mt-4">
+                                    <span class="equation-badge">Persamaan Model Regresi:</span>
+                                    <code id="model-equation">y = mx + c</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: VISUALISASI DATA (EDA) -->
+                <section id="tab-kaggle-charts" class="tab-content">
+                    <div class="charts-grid-2">
+                        <!-- Chart 1: Column Distribution -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Distribusi Data: Kuantitas Per Kategori/Negara</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-distribution"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Correlation Matrix -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Matriks Korelasi Pearson (Korelasi Statistik)</h3>
+                            </div>
+                            <div class="correlation-wrapper">
+                                <div class="correlation-matrix-container">
+                                    <div class="matrix-grid" id="correlation-matrix">
+                                        <!-- Will be rendered dynamically by JS -->
+                                    </div>
+                                    <div class="matrix-legend">
+                                        <span class="legend-text">Negatif (-1)</span>
+                                        <div class="legend-gradient"></div>
+                                        <span class="legend-text">Positif (+1)</span>
+                                    </div>
+                                </div>
+                                <div class="correlation-analysis">
+                                    <h4>Analisis Hubungan:</h4>
+                                    <p class="text-muted" id="correlation-explanation">
+                                        Menghitung korelasi antara <strong>Kuantitas Pembelian (Quantity)</strong> dan
+                                        <strong>Harga Satuan (UnitPrice)</strong>.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid-1 mt-6">
+                        <!-- Chart 3: Scatter Plot -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Scatter Plot: Hubungan Kuantitas vs Harga Produk</h3>
+                            </div>
+                            <div class="chart-wrapper scatter-chart-height">
+                                <canvas id="chart-scatter"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: DATA RELASIONAL DATABASE -->
+                <section id="tab-table-data" class="tab-content">
+                    <div class="card card-table-container">
+                        <div class="card-header">
+                            <div class="header-left">
+                                <h2>Data Transaksi Relasional Tergabung</h2>
+                                <p class="text-muted">Gabungan database ter-sinkronisasi (Invoice Item, Invoice,
+                                    Product, Customer, Country).</p>
+                            </div>
+                            <div class="header-right">
+                                <div class="search-container">
+                                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                                    <input type="text" id="table-search" placeholder="Cari data di database...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="styled-table" id="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>No.</th>
+                                        <th>Invoice No</th>
+                                        <th>Stock Code</th>
+                                        <th>Description</th>
+                                        <th>Quantity</th>
+                                        <th>Invoice Date</th>
+                                        <th>Unit Price ($)</th>
+                                        <th>Customer ID</th>
+                                        <th>Country</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body">
+                                    <tr>
+                                        <td colspan="9" class="text-center py-8">
+                                            <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+                                            <p>Memuat database...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="table-footer">
+                            <div class="pagination-info">
+                                Menampilkan <span id="paginated-start">0</span> - <span id="paginated-end">0</span> dari
+                                <span id="paginated-total">0</span> data
+                            </div>
+                            <div class="pagination-controls">
+                                <button class="btn btn-pagination" id="btn-prev-page" disabled>
+                                    <i class="fa-solid fa-chevron-left"></i> Sblmnya
+                                </button>
+                                <span class="page-indicator">Halaman <strong id="current-page">1</strong> dari <strong
+                                        id="total-pages">1</strong></span>
+                                <button class="btn btn-pagination" id="btn-next-page" disabled>
+                                    Selanjutnya <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
